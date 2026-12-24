@@ -156,7 +156,8 @@ export async function createComponentEmbed(
 	thumbnail: APIEmbedImage | undefined,
 	color: number,
 	itemId: string,
-	disableMaxLength = false
+	disableMaxLength = false,
+	maxDescriptionLength = MAX_DESCRIPTION_LENGTH
 ): Promise<APIEmbed> {
 	// The embed never goes through Discord's API, so nothing else assigns the component ids
 	let id = 1;
@@ -217,7 +218,7 @@ export async function createComponentEmbed(
 	const description = workshopDescriptionToText(
 		item.file_description,
 		() => id++,
-		disableMaxLength ? Infinity : MAX_DESCRIPTION_LENGTH
+		disableMaxLength ? Infinity : maxDescriptionLength
 	);
 	if (description.length) {
 		components.push(
