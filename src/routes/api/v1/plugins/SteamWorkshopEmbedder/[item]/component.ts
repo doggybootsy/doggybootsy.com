@@ -8,10 +8,11 @@ import {
 	type APIComponentInEmbedContainer,
 	type APIEmbed,
 	type APIEmbedImage,
-	type APIMediaGalleryItem
+	type APIMediaGalleryItem,
+	type APITextDisplayComponent
 } from "discord-api-types/v10";
 import { cacheFactory } from "$lib/utils/cache";
-import { maskedLink, truncate, workshopColor } from "./common";
+import { maskedLink, truncate } from "./common";
 
 function formatWorkshopText(text: string): string {
 	return text
@@ -152,7 +153,8 @@ function linkButton(id: number, label: string, emoji: string, url: string): APIC
 export async function createComponentEmbed(
 	item: PublishedFileDetails,
 	creator: SteamPlayer,
-	thumbnail: APIEmbedImage,
+	thumbnail: APIEmbedImage | undefined,
+	color: number,
 	itemId: string,
 	disableMaxLength = false
 ): Promise<APIEmbed> {
@@ -162,7 +164,6 @@ export async function createComponentEmbed(
 	const containerId = id++;
 	const url = `https://steamcommunity.com/sharedfiles/filedetails/?id=${itemId}`;
 	const appId = item.consumer_appid ?? item.consumer_app_id;
-	const color = workshopColor(item.creator, itemId);
 
 	const byline = [`by ${maskedLink(escapeMarkdown(creator.personaname), creator.profileurl)}`];
 	if (item.app_name) byline.push(`for **${escapeMarkdown(item.app_name)}**`);
@@ -177,18 +178,23 @@ export async function createComponentEmbed(
 		stats.push(`${Math.round((item.vote_data.votes_up / votes) * 100)}% positive`);
 	}
 
-	const components: APIComponentInEmbedContainer[] = [
+	const header: APITextDisplayComponent[] = [
 		{
+			type: ComponentType.TextDisplay,
+			id: id++,
+			content: `## ${maskedLink(escapeMarkdown(item.title), url)}\n${byline.join(" ")}`
+		},
+		{ type: ComponentType.TextDisplay, id: id++, content: `-# ${stats.join(" • ")}` }
+	];
+
+	const components: APIComponentInEmbedContainer[] = [];
+
+	// Sections require an accessory, so without a thumbnail the text goes straight into the container
+	if (thumbnail) {
+		components.push({
 			type: ComponentType.Section,
 			id: id++,
-			components: [
-				{
-					type: ComponentType.TextDisplay,
-					id: id++,
-					content: `## ${maskedLink(escapeMarkdown(item.title), url)}\n${byline.join(" ")}`
-				},
-				{ type: ComponentType.TextDisplay, id: id++, content: `-# ${stats.join(" • ")}` }
-			],
+			components: header,
 			accessory: {
 				type: ComponentType.Thumbnail,
 				id: id++,
@@ -204,8 +210,9 @@ export async function createComponentEmbed(
 				description: item.title,
 				spoiler: false
 			}
-		}
-	];
+		});
+	}
+	else components.push(...header);
 
 	const description = workshopDescriptionToText(
 		item.file_description,

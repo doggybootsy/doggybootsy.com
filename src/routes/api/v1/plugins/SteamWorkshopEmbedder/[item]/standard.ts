@@ -5,7 +5,7 @@ import {
 	type APIEmbedField,
 	type APIEmbedImage
 } from "discord-api-types/v10";
-import { maskedLink, truncate, workshopColor } from "./common";
+import { maskedLink, truncate } from "./common";
 
 // https://docs.discord.com/developers/resources/message#embed-object-embed-limits
 const MAX_EMBED_LENGTH = 6000;
@@ -66,7 +66,8 @@ function workshopDescriptionToText(description: string): string {
 export function createStandardEmbed(
 	item: PublishedFileDetails,
 	creator: SteamPlayer,
-	thumbnail: APIEmbedImage,
+	thumbnail: APIEmbedImage | undefined,
+	color: number,
 	itemId: string,
 	disableMaxLength = false
 ): APIEmbed {
@@ -100,7 +101,7 @@ export function createStandardEmbed(
 			icon_url: creator.avatarmedium,
 			proxy_icon_url: creator.avatarmedium
 		},
-		color: workshopColor(item.creator, itemId),
+		color,
 		description: limit(description, descriptionLength),
 		fields,
 		thumbnail,
