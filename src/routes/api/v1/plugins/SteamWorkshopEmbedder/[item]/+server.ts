@@ -333,7 +333,7 @@ export const GET: RequestHandler = async ({ params, request }) => {
 		return Response.json({message: "Failed to retrieve workshop item"}, {status: 404, statusText: "Not Found"});
 	}
 
-	const [createEmbed, type] = request.headers.get("type") === "component" ? [createComponentEmbed, "component"] : [createStandardEmbed, "standard"];
+	const [createEmbed, type] = new URL(request.url).searchParams.get("type") === "component" ? [createComponentEmbed, "component"] : [createStandardEmbed, "standard"];
 
 	return Response.json({
 		embed: createEmbed(item, creator, thumbnail, params.item),
