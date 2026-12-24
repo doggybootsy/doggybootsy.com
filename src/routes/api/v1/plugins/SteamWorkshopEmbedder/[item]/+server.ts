@@ -88,7 +88,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
 	const color = thumbnail?.color ?? fallbackColor(item.creator, params.item);
 
 	if (url.searchParams.has("embed")) {
-		const html = await createEmbedPage(item, color, params.item, url.href, (descriptionLength) =>
+		const html = await createEmbedPage(item, creator, thumbnail?.image, color, params.item, url.href, (descriptionLength) =>
 			createComponentEmbed(item, creator, thumbnail?.image, color, params.item, false, descriptionLength)
 		);
 

@@ -109,7 +109,7 @@ async function getGifSize(url: string): Promise<{ width: number; height: number 
 	});
 }
 
-async function getGalleryItems(item: PublishedFileDetails): Promise<APIMediaGalleryItem[]> {
+export async function getGalleryItems(item: PublishedFileDetails): Promise<APIMediaGalleryItem[]> {
 	const previews = (item.previews ?? [])
 		.filter((preview) => preview.preview_type === 0 && preview.url)
 		.sort((a, b) => a.sortorder - b.sortorder)
