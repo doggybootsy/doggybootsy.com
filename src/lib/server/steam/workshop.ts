@@ -18,6 +18,11 @@ export async function getWorkshopItem(id: string): Promise<PublishedFileDetails>
 			method: "GET"
 		});
 
-		return (await res.json()).response.publishedfiledetails[0];
+		const item: PublishedFileDetails = (await res.json()).response.publishedfiledetails[0];
+
+		// Steam still returns an entry for items that don't exist, 1 is the only successful result
+		if (item.result !== 1) throw new Error(`Steam returned result ${item.result} for workshop item ${id}`);
+
+		return item;
 	});
 }
