@@ -7,10 +7,16 @@ export function cacheFactory({
 	return (id, factory) => {
 		if (id in cache) return cache[id];
 
-		setTimeout(() => {
-			delete cache[id];
-		}, expires);
+		const value = cache[id] = factory();
+		const remove = () => {
+			if (cache[id] === value) delete cache[id];
+		};
 
-		return cache[id] = factory();
+		setTimeout(remove, expires);
+
+		// Don't hold onto failures, otherwise one bad request keeps failing until it expires
+		if (value instanceof Promise) value.catch(remove);
+
+		return value;
 	}
 }

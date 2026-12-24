@@ -56,7 +56,8 @@ export const GET: RequestHandler = async ({ params, url }) => {
 		item = await getWorkshopItem(params.item);
 		[creator, thumbnail] = await Promise.all([getPlayer(item.creator), getThumbnail(item.preview_url)]);
 	}
-	catch {
+	catch (error) {
+		console.error(`Failed to retrieve workshop item ${params.item}`, error);
 		return Response.json({message: "Failed to retrieve workshop item"}, {status: 404, statusText: "Not Found"});
 	}
 
@@ -64,7 +65,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
 	const disableMaxLength = url.searchParams.get("disableMaxLength") === "true";
 
 	return Response.json({
-		embed: createEmbed(item, creator, thumbnail, params.item, disableMaxLength),
+		embed: await createEmbed(item, creator, thumbnail, params.item, disableMaxLength),
 		lang: "en-US",
 		id: params.item,
 		type

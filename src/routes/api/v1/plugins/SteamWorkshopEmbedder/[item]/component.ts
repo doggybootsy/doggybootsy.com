@@ -10,6 +10,7 @@ import {
 	type APIEmbedImage,
 	type APIMediaGalleryItem
 } from "discord-api-types/v10";
+import { cacheFactory } from "$lib/utils/cache";
 import { maskedLink, truncate, workshopColor } from "./common";
 
 function formatWorkshopText(text: string): string {
@@ -91,12 +92,29 @@ function workshopDescriptionToText(description: string, nextId: () => number, ma
 	return components;
 }
 
-function getGalleryItems(item: PublishedFileDetails): APIMediaGalleryItem[] {
-	return (item.previews ?? [])
+const cache = cacheFactory();
+
+/** Reads the size out of the gif's header, so the whole file doesn't need to be downloaded */
+async function getGifSize(url: string): Promise<{ width: number; height: number }> {
+	return cache<Promise<{ width: number; height: number }>>(url, async () => {
+		const response = await fetch(url, { headers: { Range: "bytes=0-9" } });
+		const buffer = await response.arrayBuffer();
+
+		if (!new TextDecoder().decode(buffer.slice(0, 6)).startsWith("GIF8")) throw new Error(`Not a gif: ${url}`);
+
+		const view = new DataView(buffer);
+		return { width: view.getUint16(6, true), height: view.getUint16(8, true) };
+	});
+}
+
+async function getGalleryItems(item: PublishedFileDetails): Promise<APIMediaGalleryItem[]> {
+	const previews = (item.previews ?? [])
 		.filter((preview) => preview.preview_type === 0 && preview.url)
 		.sort((a, b) => a.sortorder - b.sortorder)
-		.slice(0, MAX_GALLERY_ITEMS)
-		.map((preview) => {
+		.slice(0, MAX_GALLERY_ITEMS);
+
+	return Promise.all(
+		previews.map(async (preview) => {
 			const url = new URL(preview.url!);
 			url.search = new URLSearchParams({
 				imw: GALLERY_WIDTH.toString(),
@@ -107,31 +125,37 @@ function getGalleryItems(item: PublishedFileDetails): APIMediaGalleryItem[] {
 				letterbox: "true"
 			}).toString();
 
+			// Steam doesn't letterbox gifs, so they keep their own aspect ratio
+			const isGif = preview.filename?.toLowerCase().endsWith(".gif");
+			const size = { width: GALLERY_WIDTH, height: GALLERY_HEIGHT };
+			const { width, height } = isGif ? await getGifSize(url.href).catch(() => size) : size;
+
 			return {
 				media: {
 					url: url.href,
 					proxy_url: url.href,
-					width: GALLERY_WIDTH,
-					height: GALLERY_HEIGHT,
-					content_type: preview.filename?.toLowerCase().endsWith(".gif") ? "image/gif" : "image/jpeg"
+					width,
+					height,
+					content_type: isGif ? "image/gif" : "image/jpeg"
 				},
 				description: item.title,
 				spoiler: false
 			};
-		});
+		})
+	);
 }
 
 function linkButton(id: number, label: string, emoji: string, url: string): APIComponentEmbedButton {
 	return { type: ComponentType.Button, id, style: ButtonStyle.Link, label, emoji: { name: emoji }, url };
 }
 
-export function createComponentEmbed(
+export async function createComponentEmbed(
 	item: PublishedFileDetails,
 	creator: SteamPlayer,
 	thumbnail: APIEmbedImage,
 	itemId: string,
 	disableMaxLength = false
-): APIEmbed {
+): Promise<APIEmbed> {
 	// The embed never goes through Discord's API, so nothing else assigns the component ids
 	let id = 1;
 
@@ -195,7 +219,7 @@ export function createComponentEmbed(
 		);
 	}
 
-	const items = getGalleryItems(item);
+	const items = await getGalleryItems(item);
 	if (items.length) components.push({ type: ComponentType.MediaGallery, id: id++, items });
 
 	const footer = [`-# Updated <t:${item.time_updated}:R> • Posted <t:${item.time_created}:D>`];
