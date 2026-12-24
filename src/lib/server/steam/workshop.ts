@@ -9,6 +9,8 @@ export async function getWorkshopItem(id: string): Promise<PublishedFileDetails>
 		const body = new URLSearchParams({
 			itemcount: "1",
 			"publishedfileids[0]": id,
+			includevotes: "true",
+			includeadditionalpreviews: "true",
 			key: STEAM_API_KEY
 		});
 

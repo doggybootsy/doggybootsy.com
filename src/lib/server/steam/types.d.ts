@@ -6,6 +6,8 @@ export interface PublishedFileDetails {
 	creator: string;
 	creator_app_id: number;
 	consumer_app_id: number;
+	consumer_appid?: number;
+	app_name?: string;
 
 	filename: string;
 	file_size: number;
@@ -31,6 +33,7 @@ export interface PublishedFileDetails {
 	lifetime_favorited: number;
 	lifetime_followers: number;
 	views: number;
+	num_comments_public?: number;
 
 	preview_url: string;
 
@@ -45,6 +48,17 @@ export interface PublishedFileDetails {
 		votes_up: number;
 		votes_down: number;
 	};
+
+	previews?: {
+		previewid: string;
+		sortorder: number;
+		/** Missing on videos */
+		url?: string;
+		filename?: string;
+		youtubevideoid?: string;
+		/** 0 = image, 1 = youtube video */
+		preview_type: number;
+	}[];
 
 	children?: {
 		publishedfileid: string;
