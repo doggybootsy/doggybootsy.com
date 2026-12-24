@@ -10,7 +10,7 @@ import {
 	type APIEmbedImage,
 	type APIMediaGalleryItem
 } from "discord-api-types/v10";
-import { truncate, workshopColor } from "./common";
+import { maskedLink, truncate, workshopColor } from "./common";
 
 function formatWorkshopText(text: string): string {
 	return text
@@ -52,7 +52,7 @@ function formatWorkshopText(text: string): string {
 			const text = label?.replace(/\[[^\]]+\]/g, "").trim();
 
 			// Links around an image have no text left (or only leftover markdown), so drop them
-			return text && /[^\s*_~|]/.test(text) ? `[${text}](${href})` : "";
+			return text && /[^\s*_~|]/.test(text) ? maskedLink(text, href!) : "";
 		})
 
 		.replace(/\n{3,}/g, "\n\n")
@@ -140,7 +140,7 @@ export function createComponentEmbed(
 	const appId = item.consumer_appid ?? item.consumer_app_id;
 	const color = workshopColor(item.creator, itemId);
 
-	const byline = [`by [${escapeMarkdown(creator.personaname)}](${creator.profileurl})`];
+	const byline = [`by ${maskedLink(escapeMarkdown(creator.personaname), creator.profileurl)}`];
 	if (item.app_name) byline.push(`for **${escapeMarkdown(item.app_name)}**`);
 
 	const stats = [
@@ -161,7 +161,7 @@ export function createComponentEmbed(
 				{
 					type: ComponentType.TextDisplay,
 					id: id++,
-					content: `## [${escapeMarkdown(item.title)}](${url})\n${byline.join(" ")}`
+					content: `## ${maskedLink(escapeMarkdown(item.title), url)}\n${byline.join(" ")}`
 				},
 				{ type: ComponentType.TextDisplay, id: id++, content: `-# ${stats.join(" • ")}` }
 			],
