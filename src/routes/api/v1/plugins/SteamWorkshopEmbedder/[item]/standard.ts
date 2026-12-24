@@ -5,7 +5,7 @@ import {
 	type APIEmbedField,
 	type APIEmbedImage
 } from "discord-api-types/v10";
-import { truncate, workshopColor } from "./common";
+import { maskedLink, truncate, workshopColor } from "./common";
 
 // https://docs.discord.com/developers/resources/message#embed-object-embed-limits
 const MAX_EMBED_LENGTH = 6000;
@@ -56,7 +56,7 @@ function workshopDescriptionToText(description: string): string {
 			const text = label?.replace(/\[[^\]]+\]/g, "").trim();
 
 			// Links around an image have no text left (or only leftover markdown), so drop them
-			return text && /[^\s*_~|]/.test(text) ? `[${text}](${href})` : "";
+			return text && /[^\s*_~|]/.test(text) ? maskedLink(text, href!) : "";
 		})
 
 		.replace(/\n{3,}/g, "\n\n")
