@@ -27,9 +27,9 @@ function formatWorkshopText(text: string): string {
 
 		.replace(/\[img\][\s\S]*?\[\/img\]/gi, "")
 		.replace(/\[previewyoutube=.*?\][\s\S]*?\[\/previewyoutube\]/gi, "")
-		.replace(/\[h1\]([\s\S]*?)\[\/h1\]/gi, "# $1")
-		.replace(/\[h2\]([\s\S]*?)\[\/h2\]/gi, "## $1")
-		.replace(/\[h3\]([\s\S]*?)\[\/h3\]/gi, "### $1")
+		.replace(/\[h1\]([\s\S]*?)\[\/h1\]/gi, "## $1")
+		.replace(/\[h2\]([\s\S]*?)\[\/h2\]/gi, "### $1")
+		.replace(/\[h3\]([\s\S]*?)\[\/h3\]/gi, "#### $1")
 
 		.replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi, (_, text) =>
 			text
@@ -83,8 +83,9 @@ function workshopDescriptionToText(description: string, nextId: () => number, ma
 		if (!text) continue;
 
 		if (components.length) {
-			components.push({ type: ComponentType.Separator, id: nextId(), divider: true, spacing: SeparatorSpacingSize.Small });
+			components.push({ type: ComponentType.Separator, id: nextId(), divider: true, spacing: SeparatorSpacingSize.Large });
 		}
+
 		components.push({ type: ComponentType.TextDisplay, id: nextId(), content: truncate(text, remaining) });
 
 		remaining -= text.length;
@@ -108,7 +109,7 @@ async function getGifSize(url: string): Promise<{ width: number; height: number 
 	});
 }
 
-async function getGalleryItems(item: PublishedFileDetails): Promise<APIMediaGalleryItem[]> {
+export async function getGalleryItems(item: PublishedFileDetails): Promise<APIMediaGalleryItem[]> {
 	const previews = (item.previews ?? [])
 		.filter((preview) => preview.preview_type === 0 && preview.url)
 		.sort((a, b) => a.sortorder - b.sortorder)
@@ -156,7 +157,8 @@ export async function createComponentEmbed(
 	thumbnail: APIEmbedImage | undefined,
 	color: number,
 	itemId: string,
-	disableMaxLength = false
+	disableMaxLength = false,
+	maxDescriptionLength = MAX_DESCRIPTION_LENGTH
 ): Promise<APIEmbed> {
 	// The embed never goes through Discord's API, so nothing else assigns the component ids
 	let id = 1;
@@ -217,11 +219,11 @@ export async function createComponentEmbed(
 	const description = workshopDescriptionToText(
 		item.file_description,
 		() => id++,
-		disableMaxLength ? Infinity : MAX_DESCRIPTION_LENGTH
+		disableMaxLength ? Infinity : maxDescriptionLength
 	);
 	if (description.length) {
 		components.push(
-			{ type: ComponentType.Separator, id: id++, divider: true, spacing: SeparatorSpacingSize.Small },
+			{ type: ComponentType.Separator, id: id++, divider: true, spacing: SeparatorSpacingSize.Large },
 			...description
 		);
 	}
@@ -235,7 +237,7 @@ export async function createComponentEmbed(
 	}
 
 	components.push(
-		{ type: ComponentType.Separator, id: id++, divider: true, spacing: SeparatorSpacingSize.Small },
+		{ type: ComponentType.Separator, id: id++, divider: true, spacing: SeparatorSpacingSize.Large },
 		{ type: ComponentType.TextDisplay, id: id++, content: footer.join("\n") },
 		{
 			type: ComponentType.ActionRow,
