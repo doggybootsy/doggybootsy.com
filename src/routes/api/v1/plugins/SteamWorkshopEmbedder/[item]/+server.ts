@@ -7,6 +7,7 @@ import { type APIEmbedImage } from "discord-api-types/v10";
 import { STEAM_API_KEY } from "$env/static/private";
 import { fallbackColor, workshopColor } from "./common";
 import { createComponentEmbed } from "./component";
+import { createEmbedPage } from "./page";
 import { createStandardEmbed } from "./standard";
 
 const cache = cacheFactory();
@@ -84,10 +85,18 @@ export const GET: RequestHandler = async ({ params, url }) => {
 		return Response.json({message: "Failed to retrieve workshop item"}, {status: 404, statusText: "Not Found"});
 	}
 
+	const color = thumbnail?.color ?? fallbackColor(item.creator, params.item);
+
+	if (url.searchParams.has("embed")) {
+		const html = await createEmbedPage(item, creator, thumbnail?.image, color, params.item, url.href, (descriptionLength) =>
+			createComponentEmbed(item, creator, thumbnail?.image, color, params.item, false, descriptionLength)
+		);
+
+		return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+	}
+
 	const [createEmbed, type] = url.searchParams.get("type") === "component" ? [createComponentEmbed, "component"] : [createStandardEmbed, "standard"];
 	const disableMaxLength = url.searchParams.get("disableMaxLength") === "true";
-
-	const color = thumbnail?.color ?? fallbackColor(item.creator, params.item);
 
 	return Response.json({
 		embed: await createEmbed(item, creator, thumbnail?.image, color, params.item, disableMaxLength),
